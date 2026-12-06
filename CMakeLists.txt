@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(BeatForge VERSION 1.0.0)
+project(BeatForge VERSION 3.0.0)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -16,7 +16,7 @@ juce_add_plugin(BeatForge
     COMPANY_NAME "BeatForge"
     IS_SYNTH TRUE                  # shows up as a generator/instrument in FL Studio
     NEEDS_MIDI_INPUT TRUE
-    NEEDS_MIDI_OUTPUT FALSE
+    NEEDS_MIDI_OUTPUT TRUE
     IS_MIDI_EFFECT FALSE
     COPY_PLUGIN_AFTER_BUILD FALSE
     PLUGIN_MANUFACTURER_CODE Bfrg
@@ -30,7 +30,10 @@ target_sources(BeatForge PRIVATE
     Source/PluginEditor.cpp
     Source/PluginEditor.h
     Source/Patterns.h
-    Source/Voices.h)
+    Source/Engine.h
+    Source/Dsp.h
+    Source/Voices.h
+    Source/Effects.h)
 
 target_compile_definitions(BeatForge PUBLIC
     JUCE_WEB_BROWSER=0

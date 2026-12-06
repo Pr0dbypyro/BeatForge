@@ -5,7 +5,7 @@
 #include <cstdlib>
 
 // Pattern data: 16 steps per bar. 'x' = hit, 'o' = soft hit, '.' = rest.
-struct BassNote { int step; int semitones; int length; };
+struct BassNote { int step; int semitones; int length; bool slide; };
 
 struct StyleDef
 {
@@ -28,32 +28,32 @@ static const StyleDef kStyles[] = {
     { "Trap (~140 BPM)", 0.00f, 1.0f, true,
       "x.......x.x.....", "........x.......", "........x.......",
       "xoxoxoxoxoxoxoxo", "..............x.",
-      { {0,0,6}, {8,0,2}, {10,3,4}, {14,-2,2} }, 4, {0,5,2,6}, false },
+      { {0,0,6,false}, {8,0,2,false}, {10,3,4,false}, {14,-2,2,false} }, 4, {0,5,2,6}, false },
 
     { "Boom Bap (~90 BPM)", 0.25f, 1.0f, false,
       "x.....x...x.....", "....x.......x...", "....x.......x...",
       "x.x.x.x.x.x.x.x.", "......x.......x.",
-      { {0,0,3}, {6,0,2}, {10,5,3}, {14,3,2} }, 4, {0,3,4,0}, false },
+      { {0,0,3,false}, {6,0,2,false}, {10,5,3,false}, {14,3,2,false} }, 4, {0,3,4,0}, false },
 
     { "House (~124 BPM)", 0.08f, 1.0f, false,
       "x...x...x...x...", "....x.......x...", "....x.......x...",
       "..x...x...x...x.", "..x...x...x...x.",
-      { {2,0,2}, {6,0,2}, {10,7,2}, {14,5,2} }, 4, {0,5,3,6}, false },
+      { {2,0,2,false}, {6,0,2,false}, {10,7,2,false}, {14,5,2,false} }, 4, {0,5,3,6}, false },
 
     { "Drill (~142 BPM)", 0.00f, 1.0f, true,
       "x..x......x.x...", "........x.......", "........x.......",
       "x.xoxxx.xoxxx.xo", "......x.........",
-      { {0,0,3}, {3,5,5}, {8,0,2}, {10,-2,2}, {12,0,4} }, 5, {0,5,6,4}, false },
+      { {0,0,3,true}, {3,5,5,false}, {8,0,2,false}, {10,-2,2,true}, {12,0,4,false} }, 5, {0,5,6,4}, false },
 
     { "Lo-Fi (~75 BPM)", 0.30f, 0.7f, false,
       "x.....x..x......", "....x.......x...", "................",
       "x.o.x.o.x.o.x.o.", "..............x.",
-      { {0,0,4}, {6,0,2}, {8,5,4}, {14,3,2} }, 4, {1,4,0,5}, true },
+      { {0,0,4,false}, {6,0,2,false}, {8,5,4,false}, {14,3,2,false} }, 4, {1,4,0,5}, true },
 
     { "Dubstep (~140 BPM)", 0.00f, 1.0f, false,
       "x.........x.....", "........x.......", "........x.......",
       "x.x.x.x.x.x.x.x.", "..x.....x.....x.",
-      { {0,0,8}, {8,0,4}, {12,-2,4} }, 3, {0,0,5,6}, false },
+      { {0,0,8,false}, {8,0,4,false}, {12,-2,4,false} }, 3, {0,0,5,6}, false },
 };
 static const int kNumStyles = (int) (sizeof (kStyles) / sizeof (kStyles[0]));
 
@@ -75,7 +75,7 @@ inline float hash01 (uint32_t seed, int64_t a, uint32_t b)
 inline BassPattern makeBassPattern (int kind, const StyleDef& st, uint32_t seed, int64_t bar)
 {
     BassPattern p;
-    auto add = [&] (int s, int semi, int len) { if (p.count < 8) p.n[p.count++] = { s, semi, len }; };
+    auto add = [&] (int s, int semi, int len, bool slide = false) { if (p.count < 8) p.n[p.count++] = { s, semi, len, slide }; };
 
     switch (kind)
     {
@@ -93,12 +93,12 @@ inline BassPattern makeBassPattern (int kind, const StyleDef& st, uint32_t seed,
             {
                 int next = (k + 1 < n) ? steps[k + 1] : 16;
                 int semi = choices[(int) (hash01 (seed, bar, 200 + (uint32_t) k) * 8.0f) & 7];
-                add (steps[k], semi, next - steps[k]);
+                add (steps[k], semi, next - steps[k], hash01 (seed, bar, 300 + (uint32_t) k) < 0.15f);
             }
             break;
         }
         default:
-            for (int k = 0; k < st.nBass; ++k) add (st.bass[k].step, st.bass[k].semitones, st.bass[k].length);
+            for (int k = 0; k < st.nBass; ++k) add (st.bass[k].step, st.bass[k].semitones, st.bass[k].length, st.bass[k].slide);
             break;
     }
     return p;
