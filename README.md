@@ -1,93 +1,61 @@
-# BeatForge v3 (VST3 for FL Studio)
+# BeatForge v5 - random MIDI generator for FL Studio
 
-A beat machine and MIDI generator. It plays its own synthesized drums, gliding 808, chord pad and
-lead, and it can also send everything it generates as live MIDI to your other instruments.
-Plays in sync with FL Studio's transport and also responds to MIDI notes.
+BeatForge makes no sound. It generates **random MIDI**, a different result every time you roll, for:
 
-## What's new in v3: MIDI generator mode
-- **MIDI OUT** selector: Off, All layers, Drums only, 808 only, Chords only, Melody only.
-  - All layers: drums on channel 10 (standard drum notes: 36 kick, 38 snare, 39 clap, 42 hat, 46 open hat),
-    808 on channel 1, chords on channel 2, melody on channel 3.
-  - A single layer is sent on channel 10 (drums) or channel 1 (everything else).
-- **SOUND** switch: turn the internal sound off to hear only the instruments you route the MIDI to.
-- Notes are sent sample-accurately, every note gets its note-off, and everything is released the moment
-  you stop the transport. Incoming MIDI still plays the internal sound; with MIDI OUT = Off it is passed through untouched.
+- **Rhythm:** SNARES, HI-HATS, OPEN HATS, 808
+- **Melody branches:** LEAD, SYNTH, FLUTE, PIANO, PLUCK, BELLS, STRINGS, GUITAR
 
-### Using it as a MIDI generator in FL Studio (not yet verified in FL: read this)
-FL's manual documents the receiving side: any instrument has an **Input port** in its wrapper
-Settings tab, and plugins with matching port numbers are linked. What I could not confirm is whether
-FL routes MIDI coming OUT of a VST3 plugin. Try this:
-1. Add BeatForge as a generator. Open its wrapper settings (the gear/arrow icon at the top of the plugin
-   window), go to the **Settings** tab and set the **Output port** to 1, if your version shows that control.
-2. Add the instrument you want to play (FPC, Sytrus, Serum...). In its wrapper Settings tab set **Input port** to 1.
-3. Switch BeatForge's SOUND off, press play. The target instrument should now play the generated notes.
-4. For separate instruments per layer, add four BeatForge instances set to Drums / 808 / Chords / Melody
-   on ports 1-4, each feeding its own instrument.
+Every one of these is its own clip. Drag any clip onto FL Studio's channel rack.
 
-If there is no Output port control, or no notes arrive, use **DRAG MIDI** (or click it to save a .mid into
-Documents/BeatForge). That gives you real piano-roll notes on separate tracks with no routing at all.
+## How to use it
+1. Add BeatForge to the channel rack (it is silent). Choose a Key, Scale and Length.
+2. Press **GENERATE ALL**, or the dice on a single card, to roll new random MIDI. Each card shows its clip.
+3. **Drag a clip** (the dark panel in a card) onto the channel rack or playlist. A plain click saves it as a
+   .mid in `Documents\BeatForge` instead, if dragging out of the window ever fails.
+4. **DRAG ALL** drops one MIDI file with a track per layer that is switched on.
+5. Per card: the **power** button includes/excludes the layer from DRAG ALL, the **lock** keeps its exact notes
+   through GENERATE ALL (even when the chords change), and **DENSITY** sets how busy it is.
+6. The **harmony** (4 chords, shown top right) is shared by the 808 and every melody branch so they fit together.
+   Its dice re-harmonises every unlocked layer. The fallback tempo is only used if FL does not report one.
 
-## What was new in v2
-**Sound**
-- Rebuilt drums: pitch-swept kick with click and saturation (tune and decay knobs),
-  two-tone snare, filtered-noise clap, metallic 808-style hats, open hat that chokes properly.
-- 808 with soft attack, saturation (808 Drive) and real glide on slide notes (Drill uses them).
-- Stereo chord pad and lead with a tone filter, detune width and lead vibrato.
-- Effects: reverb, tempo-synced ping-pong delay (dotted eighth), sidechain pump on the kick,
-  master drive. All knobs are smoothed, so turning them never clicks.
+## What each layer generates
+- **Snares:** a backbeat (half-time, standard or off-kilter) with ghost notes, plus rolls and fills at phrase ends.
+- **Hi-hats:** 8th or 16th grooves with accents, loop variations and 1/32 or triplet rolls.
+- **Open hats:** a few off-beat splashes per bar.
+- **808:** notes that follow the chord roots, staccato or sustained, with glides (overlapping notes).
+- **Lead:** a hooky syncopated motif that repeats and varies over 4-bar phrases and resolves to the chord root.
+- **Synth:** chord arpeggios (up, down, ping-pong, skip, random).
+- **Flute:** legato notes in a high register with grace notes and breaths.
+- **Piano:** a melody on top with a left hand (root + fifth, broken chord, or block chords).
+- **Pluck:** short staccato phrases. **Bells:** sparse, high, long notes with optional echoes.
+- **Strings:** sustained chords with smooth voice leading. **Guitar:** strummed or fingerpicked chords.
 
-**Workflow**
-- Click the drum grid to edit the pattern (hats cycle hit / soft / off). RESET GRID restores the style.
-- RANDOMIZE picks a new seed.
-- DRAG MIDI: drag the button onto an FL channel or the playlist to get the drums, 808, chords
-  and melody as separate MIDI tracks (drums on channel 10 with standard drum notes).
-  A plain click saves the .mid into Documents/BeatForge instead.
-- Edited grids are saved with your FL project.
-- Same-seed repeatability and sample-accurate timing, identical at any host buffer size.
+Drums use standard notes (38 snare, 42 closed hat, 46 open hat) on channel 10. The combined file puts the 808
+on channel 1 and each melody branch on its own channel (2 to 9).
 
 ## Status (read this first)
-Tested headlessly on Linux with a simulated host (JUCE 8.0.6): MIDI output (164 of 164 notes on their exact
-sample, matching note-offs, channel mapping, solo layers, no stuck notes on stop), audio sanity across all six styles,
-kick timing to within 1 sample, reverb / delay / pump behaviour, buffer-size independence,
-grid editing, project save/load, MIDI export validity (checked with an independent MIDI library),
-and a spectrum check of every instrument. It has NOT been loaded inside FL Studio, and I have not
-heard it. The Windows build comes from the GitHub recipe below.
+Tested headlessly on Linux with a simulated host (JUCE 8.0.6):
+- the generator: 90,720 clips / over 4 million notes across every layer, key, scale, length and density, all
+  in key, in the instrument's range and with no overlapping notes; deterministic per seed; 200 distinct clips
+  from 200 seeds for every layer; each instrument measurably behaves differently (flute holds longest, pluck is
+  shortest, bells sit highest, strings sustain a bar); the 808 lands on the chord root about 3 in 4 times.
+  The tests found and fixed real bugs (808 out of key on diminished chords, strings voiced out of key).
+- the plugin: silent, follows host tempo, files match the clips exactly, locks hold, state reloads identically.
+- the interface: simulated clicks on dice, lock, power, density and clip, plus screenshots.
 
-## Updating an existing GitHub repo
-1. Close FL Studio first (it locks the old plugin file).
-2. In your repo, upload the new files over the old ones (drag the contents of this folder
-   into the page that opens from "Add file > Upload files"). Same names replace the old ones.
-   You do not need to re-upload the hidden `.github` folder.
-3. Open the Actions tab; the build starts by itself. When the tick is green, download
-   `BeatForge-windows-latest`, take `BeatForge.vst3`, and replace the old file in
-   `C:\Program Files\Common Files\VST3\`.
-4. Reopen FL Studio. If it doesn't show the new interface, Options > Manage plugins >
-   Find installed plugins.
+NOT tested: loading it in FL Studio, and the actual drag-and-drop into the channel rack (needs a real window
+and FL). The musical quality is measured, but I could not listen to it, so how it *sounds* is for you to judge.
 
-## Build yourself
-Windows: install Visual Studio 2022 Build Tools (C++ workload), CMake and Git, then
-    cmake -S . -B build -G "Visual Studio 17 2022"
-    cmake --build build --config Release --target BeatForge_VST3
-macOS: `cmake -S . -B build -G Xcode` then the same build line.
-
-## Using it in FL Studio
-Add BeatForge as a generator in the Channel rack and press play. It follows FL's tempo.
-FREE RUN plays without the transport. SEQUENCER off = play it from MIDI only.
-MIDI notes: 36 kick, 38 snare, 39 clap, 42 closed hat, 46 open hat, anything else = 808 at that pitch.
-
-## Controls
-Selectors: Style, 808 Pattern, Key, Scale, Chord Rhythm, MIDI Out.
-Buttons: Sequencer, Chords, Melody, Free Run, Sound, Randomize, Reset Grid, Drag MIDI.
-Row 1 levels: Kick, Snare/Clap, Hats, 808, Chords, Melody, Master, Drive.
-Row 2 sound: Kick Tune, Kick Decay, 808 Drive, Pad Tone, Pump, Reverb, Delay, Swing (-1 = style default).
-Row 3 feel: Seed, Humanize, Melody Density, Chord Octave, Melody Octave, Free-Run BPM.
+## Build / update
+Upload these files to your GitHub repo (Add file > Upload files); the Actions tab builds
+`BeatForge-windows-latest`. Replace `BeatForge.vst3` in `C:\Program Files\Common Files\VST3\` (close FL first),
+then in FL: Options > Manage plugins > Find installed plugins.
+Local build: `cmake -S . -B build -G "Visual Studio 17 2022"` then
+`cmake --build build --config Release --target BeatForge_VST3`.
 
 ## Project layout
     CMakeLists.txt
     .github/workflows/build.yml   cloud build for Windows and macOS
-    Source/Patterns.h             style patterns, scales, melody generator
-    Source/Engine.h               decides which notes play on each step (audio, grid and MIDI all use it)
-    Source/Dsp.h, Voices.h        filters, drum / 808 / pad / lead synthesis
-    Source/Effects.h              delay and sidechain pump
-    Source/PluginProcessor.*      sequencer, transport sync, effects chain, MIDI export, state
+    Source/Generator.h            the random generators (pure C++, no JUCE)
+    Source/PluginProcessor.*      parameters, seeds / rolling / locking, MIDI file writer, project state
     Source/PluginEditor.*         the interface
